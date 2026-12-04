@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全等三角形探究實驗室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      overflow-x: hidden;
+    }
+    .canvas-drag-target {
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas-drag-target:active {
+      cursor: grabbing;
+    }
+    input[type="range"] {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-[#1e293b]/95 border-b border-slate-700/80 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 19h20L12 2z"></path>
+            <circle cx="12" cy="14" r="2"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">全等三角形探究實驗室</h1>
+          <p class="text-xs text-indigo-300/80">中二數學幾何互動探究平台</p>
+        </div>
+      </div>
+
+      <!-- 三個分頁按鈕 -->
+      <nav class="flex bg-[#0f172a]/90 p-1 rounded-xl border border-slate-700/70 self-start sm:self-auto">
+        <button
+          id="tab-taskA"
+          type="button"
+          onclick="switchTab('taskA')"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow"
+        >
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>任務一：SAS 探究</span>
+        </button>
+        <button
+          id="tab-taskB"
+          type="button"
+          onclick="switchTab('taskB')"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+        >
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>任務二：SSA 陷阱</span>
+        </button>
+        <button
+          id="tab-quiz"
+          type="button"
+          onclick="switchTab('quiz')"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+        >
+          <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+          <span>即時測試</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== 任務一：SAS 探究 ==================== -->
+    <section id="panel-taskA" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 左側控制面板 -->
+      <div class="lg:col-span-4 bg-[#1e293b]/85 rounded-2xl p-5 border border-slate-700/70 shadow-xl space-y-5">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
+            探究模式一
+          </span>
+          <h2 class="text-xl font-bold text-white">兩邊及其夾角</h2>
+          <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            底邊「邊長一」已固定在水平底線上。請在畫布中自由拖動「邊長二」並調整角度，當夾角到達 50° 時會自動鎖定並顯示第三邊。
+          </p>
+        </div>
+
+        <!-- 邊長滑桿 -->
+        <div class="bg-[#0f172a]/70 rounded-xl p-4 border border-slate-700/60 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-200">邊長設定</span>
+            <button
+              id="sas-reset-btn"
+              type="button"
+              onclick="resetSasLab()"
+              class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-600 transition-colors shrink-0"
+            >
+              重新實驗
+            </button>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="sas-side1-range" class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                邊長一
+              </label>
+              <span id="sas-side1-label" class="text-sm font-mono font-bold text-blue-400">8.0 厘米</span>
+            </div>
+            <input
+              id="sas-side1-range"
+              type="range"
+              min="4"
+              max="12"
+              step="0.5"
+              value="8"
+              oninput="handleSasParamChange()"
+              class="w-full accent-blue-500 h-2 bg-slate-700 rounded-lg"
+            />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="sas-side2-range" class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                邊長二
+              </label>
+              <span id="sas-side2-label" class="text-sm font-mono font-bold text-purple-400">6.0 厘米</span>
+            </div>
+            <input
+              id="sas-side2-range"
+              type="range"
+              min="3"
+              max="10"
+              step="0.5"
+              value="6"
+              oninput="handleSasParamChange()"
+              class="w-full accent-purple-500 h-2 bg-slate-700 rounded-lg"
+            />
+          </div>
+        </div>
+
+        <!-- 同儕重疊測試 -->
+        <div class="bg-indigo-950/35 rounded-xl p-4 border border-indigo-500/30 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-indigo-200">同儕重疊測試</span>
+            <button
+              id="sas-overlay-toggle"
+              type="button"
+              disabled
+              onclick="toggleSasOverlay()"
+              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span
+                id="sas-overlay-knob"
+                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"
+              ></span>
+            </button>
+          </div>
+          <p id="sas-overlay-hint" class="text-xs text-indigo-300/75 leading-relaxed">
+            請先將兩邊夾角調整至 50° 鎖定三角形，即可啟用同儕重疊比對。
+          </p>
+
+          <div id="sas-overlay-controls" class="hidden pt-2 border-t border-indigo-500/25 space-y-2">
+            <div class="flex justify-between text-xs text-indigo-200">
+              <span>旋轉重疊角度</span>
+              <span id="sas-overlay-rot-label" class="font-mono">0°</span>
+            </div>
+            <input
+              id="sas-overlay-rot-range"
+              type="range"
+              min="0"
+              max="360"
+              step="1"
+              value="0"
+              oninput="handleSasOverlayRotChange(this.value)"
+              class="w-full accent-indigo-400 h-1.5 bg-slate-800 rounded-lg"
+            />
+            <button
+              type="button"
+              onclick="resetSasOverlayRot()"
+              class="text-xs text-indigo-300 hover:text-indigo-200 font-medium pt-0.5"
+            >
+              重設重疊角度
+            </button>
+          </div>
+        </div>
+
+        <!-- 核心結論（鎖定 50° 後出現） -->
+        <div id="sas-conclusion-box" class="hidden bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-emerald-300">核心結論</h3>
+          <p class="text-xs text-emerald-100/90 leading-relaxed">
+            當兩條邊的長度固定，且它們之間的夾角鎖定為 50° 時，三角形的形狀就只有一個。因此「兩邊及其夾角」可保證兩個三角形全等。
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側畫布面板 -->
+      <div class="lg:col-span-8 bg-[#1e293b]/85 rounded-2xl p-5 sm:p-6 border border-slate-700/70 shadow-xl flex flex-col justify-between min-h-[450px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="sas-status-dot" class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span id="sas-status-text" class="text-sm font-semibold text-slate-200">
+              自由移動邊長二，尋找 50° 夾角鎖定
+            </span>
+          </div>
+          <div id="sas-angle-pill" class="text-xs font-mono bg-[#0f172a] px-3 py-1 rounded-full text-amber-300 border border-slate-700">
+            目前夾角：75°
+          </div>
+        </div>
+
+        <div class="relative w-full h-[330px] flex items-center justify-center my-2">
+          <svg
+            id="sas-svg"
+            class="w-full h-full overflow-visible"
+            viewBox="-30 -30 360 260"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <defs>
+              <pattern id="sas-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+              </pattern>
+            </defs>
+            <rect x="-50" y="-50" width="460" height="360" fill="url(#sas-grid)" />
+
+            <!-- 同儕重疊圖形 -->
+            <g id="sas-overlay-group" style="display:none; pointer-events:none;">
+              <polygon
+                id="sas-overlay-poly"
+                points=""
+                fill="rgba(236, 72, 153, 0.22)"
+                stroke="#ec4899"
+                stroke-width="2.5"
+                stroke-dasharray="6 4"
+              />
+              <text
+                id="sas-overlay-label"
+                x="120"
+                y="145"
+                fill="#f472b6"
+                font-size="11"
+                font-weight="bold"
+                text-anchor="middle"
+              >
+                同儕重疊圖形
+              </text>
+            </g>
+
+            <!-- 鎖定後的三角形填色與第三邊 -->
+            <g id="sas-locked-group" style="display:none;">
+              <polygon id="sas-locked-poly" points="" fill="rgba(99, 102, 241, 0.16)" stroke="none" />
+              <line
+                id="sas-third-side"
+                x1="210"
+                y1="200"
+                x2="120"
+                y2="110"
+                stroke="#10b981"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+              <text
+                id="sas-third-label"
+                x="185"
+                y="145"
+                fill="#34d399"
+                font-size="11"
+                font-weight="bold"
+              >
+                第三邊
+              </text>
+            </g>
+
+            <!-- 固定底邊一 -->
+            <line
+              id="sas-side1-line"
+              x1="50"
+              y1="200"
+              x2="210"
+              y2="200"
+              stroke="#3b82f6"
+              stroke-width="4.5"
+              stroke-linecap="round"
+            />
+
+            <!-- 可拖動旋轉的邊長二 -->
+            <g id="sas-side2-group" class="canvas-drag-target">
+              <!-- 加寬透明感應區方便觸控與滑鼠拖動 -->
+              <line
+                id="sas-side2-hit"
+                x1="50"
+                y1="200"
+                x2="130"
+                y2="130"
+                stroke="transparent"
+                stroke-width="24"
+                stroke-linecap="round"
+              />
+              <line
+                id="sas-side2-line"
+                x1="50"
+                y1="200"
+                x2="130"
+                y2="130"
+                stroke="#a855f7"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <circle
+                id="sas-side2-tip"
+                cx="130"
+                cy="130"
+                r="8.5"
+                fill="#e9d5ff"
+                stroke="#9333ea"
+                stroke-width="2.5"
+              />
+              <text
+                id="sas-side2-text"
+                x="82"
+                y="150"
+                fill="#d8b4fe"
+                font-size="11"
+                font-weight="bold"
+              >
+                邊長二
+              </text>
+            </g>
+
+            <!-- 夾角弧線與讀數 -->
+            <path id="sas-angle-arc" d="" fill="none" stroke="#fbbf24" stroke-width="2.2" style="display:none;" />
+            <text id="sas-angle-text" x="92" y="186" fill="#fbbf24" font-size="12" font-weight="bold" style="display:none;">
+              50°
+            </text>
+
+            <!-- 頂點標記 -->
+            <circle cx="50" cy="200" r="5" fill="#ffffff" stroke="#6366f1" stroke-width="2" />
+            <circle id="sas-dot-b" cx="210" cy="200" r="5" fill="#ffffff" stroke="#3b82f6" stroke-width="2" />
+            <text x="36" y="216" fill="#cbd5e1" font-size="13" font-weight="bold">A</text>
+            <text id="sas-label-b" x="214" y="216" fill="#cbd5e1" font-size="13" font-weight="bold">B</text>
+            <text id="sas-label-c" x="120" y="102" fill="#cbd5e1" font-size="13" font-weight="bold" style="display:none;">C</text>
+            <text id="sas-side1-text" x="130" y="218" fill="#60a5fa" font-size="11" font-weight="bold" text-anchor="middle">
+              邊長一：8.0 厘米
+            </text>
+          </svg>
+        </div>
+
+        <div class="bg-[#0f172a]/80 rounded-xl p-3.5 border border-slate-700/70 flex flex-wrap items-center justify-between text-xs gap-3">
+          <div class="flex flex-wrap items-center gap-4">
+            <div>
+              <span class="text-slate-400">狀態：</span>
+              <span id="sas-lock-state" class="font-semibold text-amber-300">尚未鎖定 50°</span>
+            </div>
+            <div>
+              <span class="text-slate-400">第三邊長度：</span>
+              <span id="sas-third-len" class="font-mono font-bold text-emerald-400">--</span>
+            </div>
+          </div>
+          <div class="text-slate-400">
+            提示：拖動紫色邊長二或其端點圓球，使夾角停在 50°
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 任務二：SSA 陷阱（左右獨立雙畫板） ==================== -->
+    <section id="panel-taskB" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 左側引導面板（3 欄） -->
+      <div class="lg:col-span-3 bg-[#1e293b]/85 rounded-2xl p-5 border border-slate-700/70 shadow-xl space-y-5">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+            探究模式二
+          </span>
+          <h2 class="text-xl font-bold text-white">兩邊及非夾角</h2>
+          <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            固定非夾角為 30°，可自由調整鄰邊與對邊長度。先在左側完成「三角形 1」，鎖定後右側會立即啟動，讓你拼出另一個不同形狀的「三角形 2」。
+          </p>
+        </div>
+
+        <!-- 邊長滑桿（任務二） -->
+        <div class="bg-[#0f172a]/70 rounded-xl p-4 border border-slate-700/60 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-200">邊長設定</span>
+            <button
+              type="button"
+              onclick="resetSsaLab()"
+              class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-600 transition-colors shrink-0"
+            >
+              重新實驗
+            </button>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="ssa-adj-range" class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                固定鄰邊 (AC)
+              </label>
+              <span id="ssa-adj-label" class="text-sm font-mono font-bold text-indigo-300">9.0 厘米</span>
+            </div>
+            <input
+              id="ssa-adj-range"
+              type="range"
+              min="5"
+              max="11"
+              step="0.5"
+              value="9"
+              oninput="handleSsaParamChange()"
+              class="w-full accent-indigo-400 h-2 bg-slate-700 rounded-lg"
+            />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="ssa-opp-range" class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                活動對邊 (BC)
+              </label>
+              <span id="ssa-opp-label" class="text-sm font-mono font-bold text-rose-300">6.0 厘米</span>
+            </div>
+            <input
+              id="ssa-opp-range"
+              type="range"
+              min="3"
+              max="10"
+              step="0.5"
+              value="6"
+              oninput="handleSsaParamChange()"
+              class="w-full accent-rose-400 h-2 bg-slate-700 rounded-lg"
+            />
+          </div>
+          <p id="ssa-case-hint" class="text-[11px] text-amber-300/90 leading-snug">
+            目前條件（鄰邊 9.0 cm、對邊 6.0 cm、30°）可產生 2 個不同三角形。
+          </p>
+        </div>
+
+        <!-- 步驟狀態 -->
+        <div class="bg-[#0f172a]/70 rounded-xl p-4 border border-slate-700/60 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="ssa-step-title" class="text-xs font-bold text-amber-300">
+              第一步：拼出三角形 1
+            </span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div id="ssa-card-1" class="px-3 py-2 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-500/35 font-semibold">
+              三角形 1：請拖動左側活動邊
+            </div>
+            <div id="ssa-card-2" class="px-3 py-2 rounded-lg bg-slate-800/80 text-slate-400 border border-slate-700">
+              三角形 2：等待左側鎖定後啟動
+            </div>
+          </div>
+        </div>
+
+        <!-- 提示訊息框（重複同一交點時顯示） -->
+        <div id="ssa-duplicate-hint" class="hidden bg-rose-950/50 border border-rose-500/45 rounded-xl p-3.5 text-xs text-rose-200 leading-relaxed">
+          這個形狀已經在左邊鎖定了！試試向另一邊擺動，找出第二個交點！
+        </div>
+
+        <!-- 核心結論（兩個不同三角形皆鎖定後出現） -->
+        <div id="ssa-conclusion-box" class="hidden bg-emerald-950/45 border border-emerald-500/45 rounded-xl p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-emerald-300">核心結論</h3>
+          <p id="ssa-conclusion-text" class="text-xs text-emerald-100/90 leading-relaxed">
+            相同的「兩邊及非夾角」條件（9.0 厘米、6.0 厘米、30°），竟能拼出兩個不同形狀的三角形（其中∠B 分別為鈍角與銳角）！因此「兩邊及非夾角」不能作為判定全等三角形的條件。
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側雙三角形並排對比畫布（9 欄） -->
+      <div class="lg:col-span-9 bg-[#1e293b]/85 rounded-2xl p-5 sm:p-6 border border-slate-700/70 shadow-xl flex flex-col justify-between min-h-[450px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="ssa-status-dot" class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span id="ssa-status-text" class="text-sm font-semibold text-slate-200">
+              拖動左側 6 厘米活動邊末端，碰觸底邊射線鎖定三角形 1
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button
+              id="ssa-show-c-btn"
+              type="button"
+              onclick="toggleSsaShowAngleC()"
+              class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#0f172a] text-slate-300 border border-slate-600 hover:border-amber-400/60 hover:text-amber-200 transition-colors"
+              title="延伸思考：顯示或隱藏 ∠C 的角度標示"
+            >
+              顯示 ∠C：關
+            </button>
+            <div id="ssa-progress-pill" class="text-xs font-mono bg-[#0f172a] px-3 py-1 rounded-full text-amber-300 border border-slate-700">
+              完成進度：0 / 2
+            </div>
+          </div>
+        </div>
+
+        <!-- 寬幅雙分割 SVG 畫布：左側三角形 1、右側三角形 2 -->
+        <div class="relative w-full h-[340px] flex items-center justify-center my-2">
+          <svg
+            id="ssa-dual-svg"
+            class="w-full h-full overflow-visible"
+            viewBox="0 0 760 270"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <defs>
+              <pattern id="ssa-dual-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+              </pattern>
+            </defs>
+
+            <!-- 左側面板背景框（三角形 1） -->
+            <rect x="8" y="8" width="364" height="254" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#334155" stroke-width="1.5" />
+            <rect x="8" y="8" width="364" height="254" rx="14" fill="url(#ssa-dual-grid)" />
+
+            <!-- 右側面板背景框（三角形 2） -->
+            <rect x="388" y="8" width="364" height="254" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#334155" stroke-width="1.5" />
+            <rect x="388" y="8" width="364" height="254" rx="14" fill="url(#ssa-dual-grid)" />
+
+            <!-- ==================== 左側面板：三角形 1 ==================== -->
+            <g id="ssa-panel-1">
+              <text x="26" y="34" fill="#f8fafc" font-size="14" font-weight="bold">三角形 1</text>
+              <g id="ssa-badge-1" style="display:none;">
+                <rect x="104" y="18" width="168" height="22" rx="6" fill="rgba(244, 63, 94, 0.2)" stroke="#f43f5e" stroke-width="1" />
+                <text id="ssa-badge-1-text" x="188" y="33" fill="#fda4af" font-size="11" font-weight="bold" text-anchor="middle">
+                  🔒 三角形 1 已鎖定
+                </text>
+              </g>
+
+              <!-- 只有底邊虛線射線（無任何完整圓形軌跡） -->
+              <line
+                x1="44"
+                y1="220"
+                x2="348"
+                y2="220"
+                stroke="#94a3b8"
+                stroke-width="2.5"
+                stroke-dasharray="7 5"
+              />
+              <text x="346" y="238" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="end">底邊射線</text>
+
+              <!-- 交點提示小標記（預設隱藏，讓學生自行拖動探索） -->
+              <circle id="ssa-p1-mark-obtuse" cx="114.6" cy="220" r="4" fill="#475569" style="display:none;" />
+              <circle id="ssa-p1-mark-acute" cx="269.4" cy="220" r="4" fill="#475569" style="display:none;" />
+
+              <!-- 鎖定後的三角形 1 填色 -->
+              <polygon
+                id="ssa-p1-poly"
+                points=""
+                fill="rgba(244, 63, 94, 0.24)"
+                stroke="#f43f5e"
+                stroke-width="3"
+                style="display:none;"
+              />
+
+
+
+              <!-- 固定 30° 角弧線 -->
+              <path
+                d="M 68 220 A 28 28 0 0 0 64.25 206"
+                fill="none"
+                stroke="#fbbf24"
+                stroke-width="2"
+              />
+              <text x="73" y="211" fill="#fbbf24" font-size="11" font-weight="bold">30°</text>
+
+              <!-- 固定鄰邊 -->
+              <line
+                id="ssa-p1-adj-line"
+                x1="40"
+                y1="220"
+                x2="191.99"
+                y2="132.25"
+                stroke="#818cf8"
+                stroke-width="4.5"
+                stroke-linecap="round"
+              />
+              <text id="ssa-p1-adj-label" x="100" y="164" fill="#a5b4fc" font-size="11" font-weight="bold">9.0 厘米</text>
+
+              <!-- 活動 5 厘米邊（面板 1） -->
+              <g id="ssa-p1-stick-group" class="canvas-drag-target">
+                <line
+                  id="ssa-p1-stick-hit"
+                  x1="191.99"
+                  y1="132.25"
+                  x2="145"
+                  y2="220"
+                  stroke="transparent"
+                  stroke-width="28"
+                  stroke-linecap="round"
+                />
+                <line
+                  id="ssa-p1-stick-line"
+                  x1="191.99"
+                  y1="132.25"
+                  x2="145"
+                  y2="220"
+                  stroke="#fb7185"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                />
+                <circle
+                  id="ssa-p1-stick-tip"
+                  cx="145"
+                  cy="220"
+                  r="9.5"
+                  fill="#fecdd3"
+                  stroke="#e11d48"
+                  stroke-width="2.5"
+                />
+                <text
+                  id="ssa-p1-stick-label"
+                  x="184"
+                  y="178"
+                  fill="#fda4af"
+                  font-size="11"
+                  font-weight="bold"
+                >
+                  6 厘米
+                </text>
+              </g>
+
+              <!-- 頂點 A 與 C -->
+              <circle cx="40" cy="220" r="5" fill="#ffffff" stroke="#818cf8" stroke-width="2" />
+              <circle id="ssa-p1-dot-c" cx="191.99" cy="132.25" r="5.5" fill="#ffffff" stroke="#818cf8" stroke-width="2" />
+              <text x="26" y="236" fill="#cbd5e1" font-size="13" font-weight="bold">A</text>
+              <text id="ssa-p1-label-c" x="191.99" y="119" fill="#cbd5e1" font-size="13" font-weight="bold" text-anchor="middle">C</text>
+              <text id="ssa-p1-vertex-b" x="145" y="238" fill="#fda4af" font-size="12" font-weight="bold" text-anchor="middle" style="display:none;">B</text>
+            
+              <!-- 高對比度內角標示（最上層，避免被邊線與端點遮擋） -->
+              <g id="ssa-p1-angles-group" style="display:none; pointer-events:none;">
+                <path id="ssa-p1-angle-b-arc" d="" fill="rgba(163, 230, 53, 0.30)" stroke="#a3e635" stroke-width="2.4" />
+                <g id="ssa-p1-angle-b-badge">
+                  <rect id="ssa-p1-angle-b-pill" x="-22" y="-10" width="44" height="17" rx="5" fill="#090d16" fill-opacity="0.95" stroke="#a3e635" stroke-width="1.6" />
+                  <text id="ssa-p1-angle-b-text" x="0" y="2.5" fill="#bef264" font-size="11.5" font-weight="900" text-anchor="middle"></text>
+                </g>
+                <path id="ssa-p1-angle-c-arc" d="" fill="rgba(250, 204, 21, 0.28)" stroke="#facc15" stroke-width="2.4" style="display:none;" />
+                <g id="ssa-p1-angle-c-badge" style="display:none;">
+                  <rect id="ssa-p1-angle-c-pill" x="-22" y="-10" width="44" height="17" rx="5" fill="#090d16" fill-opacity="0.95" stroke="#facc15" stroke-width="1.6" />
+                  <text id="ssa-p1-angle-c-text" x="0" y="2.5" fill="#fde047" font-size="11.5" font-weight="900" text-anchor="middle"></text>
+                </g>
+              </g>
+            </g>
+
+            <!-- ==================== 右側面板：三角形 2 ==================== -->
+            <g id="ssa-panel-2" opacity="0.38">
+              <text x="406" y="34" fill="#f8fafc" font-size="14" font-weight="bold">三角形 2</text>
+              <g id="ssa-badge-2" style="display:none;">
+                <rect x="484" y="18" width="168" height="22" rx="6" fill="rgba(34, 211, 238, 0.2)" stroke="#22d3ee" stroke-width="1" />
+                <text id="ssa-badge-2-text" x="568" y="33" fill="#67e8f9" font-size="11" font-weight="bold" text-anchor="middle">
+                  🔒 三角形 2 已鎖定
+                </text>
+              </g>
+
+              <!-- 只有底邊虛線射線（無任何完整圓形軌跡） -->
+              <line
+                x1="424"
+                y1="220"
+                x2="728"
+                y2="220"
+                stroke="#94a3b8"
+                stroke-width="2.5"
+                stroke-dasharray="7 5"
+              />
+              <text x="726" y="238" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="end">底邊射線</text>
+
+              <!-- 交點提示小標記（預設隱藏，讓學生自行拖動探索） -->
+              <circle id="ssa-p2-mark-obtuse" cx="494.6" cy="220" r="4" fill="#475569" style="display:none;" />
+              <circle id="ssa-p2-mark-acute" cx="649.4" cy="220" r="4" fill="#475569" style="display:none;" />
+
+              <!-- 右側畫布內重複交點提示 -->
+              <g id="ssa-p2-dup-banner" style="display:none; pointer-events:none;">
+                <rect x="404" y="46" width="332" height="24" rx="6" fill="rgba(159, 18, 57, 0.92)" stroke="#fb7185" stroke-width="1.2" />
+                <text x="570" y="62" fill="#ffe4e6" font-size="11" font-weight="bold" text-anchor="middle">
+                  此交點已用於三角形 1！請向另一側擺動找另一個位置
+                </text>
+              </g>
+
+              <!-- 鎖定後的三角形 2 填色 -->
+              <polygon
+                id="ssa-p2-poly"
+                points=""
+                fill="rgba(34, 211, 238, 0.24)"
+                stroke="#22d3ee"
+                stroke-width="3"
+                style="display:none;"
+              />
+
+
+
+              <!-- 固定 30° 角弧線 -->
+              <path
+                d="M 448 220 A 28 28 0 0 0 444.25 206"
+                fill="none"
+                stroke="#fbbf24"
+                stroke-width="2"
+              />
+              <text x="453" y="211" fill="#fbbf24" font-size="11" font-weight="bold">30°</text>
+
+              <!-- 固定鄰邊 -->
+              <line
+                id="ssa-p2-adj-line"
+                x1="420"
+                y1="220"
+                x2="571.99"
+                y2="132.25"
+                stroke="#818cf8"
+                stroke-width="4.5"
+                stroke-linecap="round"
+              />
+              <text id="ssa-p2-adj-label" x="480" y="164" fill="#a5b4fc" font-size="11" font-weight="bold">9.0 厘米</text>
+
+              <!-- 活動 5 厘米邊（面板 2） -->
+              <g id="ssa-p2-stick-group" class="canvas-drag-target">
+                <line
+                  id="ssa-p2-stick-hit"
+                  x1="571.99"
+                  y1="132.25"
+                  x2="572.25"
+                  y2="220"
+                  stroke="transparent"
+                  stroke-width="28"
+                  stroke-linecap="round"
+                />
+                <line
+                  id="ssa-p2-stick-line"
+                  x1="571.99"
+                  y1="132.25"
+                  x2="572.25"
+                  y2="220"
+                  stroke="#38bdf8"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                />
+                <circle
+                  id="ssa-p2-stick-tip"
+                  cx="572.25"
+                  cy="220"
+                  r="9.5"
+                  fill="#bae6fd"
+                  stroke="#0284c7"
+                  stroke-width="2.5"
+                />
+                <text
+                  id="ssa-p2-stick-label"
+                  x="584"
+                  y="178"
+                  fill="#7dd3fc"
+                  font-size="11"
+                  font-weight="bold"
+                >
+                  6 厘米
+                </text>
+              </g>
+
+              <!-- 頂點 A 與 C -->
+              <circle cx="420" cy="220" r="5" fill="#ffffff" stroke="#818cf8" stroke-width="2" />
+              <circle id="ssa-p2-dot-c" cx="571.99" cy="132.25" r="5.5" fill="#ffffff" stroke="#818cf8" stroke-width="2" />
+              <text x="406" y="236" fill="#cbd5e1" font-size="13" font-weight="bold">A</text>
+              <text id="ssa-p2-label-c" x="571.99" y="119" fill="#cbd5e1" font-size="13" font-weight="bold" text-anchor="middle">C</text>
+              <text id="ssa-p2-vertex-b" x="572.25" y="238" fill="#7dd3fc" font-size="12" font-weight="bold" text-anchor="middle" style="display:none;">B</text>
+            
+              <!-- 高對比度內角標示（最上層，避免被邊線與端點遮擋） -->
+              <g id="ssa-p2-angles-group" style="display:none; pointer-events:none;">
+                <path id="ssa-p2-angle-b-arc" d="" fill="rgba(163, 230, 53, 0.30)" stroke="#a3e635" stroke-width="2.4" />
+                <g id="ssa-p2-angle-b-badge">
+                  <rect id="ssa-p2-angle-b-pill" x="-22" y="-10" width="44" height="17" rx="5" fill="#090d16" fill-opacity="0.95" stroke="#a3e635" stroke-width="1.6" />
+                  <text id="ssa-p2-angle-b-text" x="0" y="2.5" fill="#bef264" font-size="11.5" font-weight="900" text-anchor="middle"></text>
+                </g>
+                <path id="ssa-p2-angle-c-arc" d="" fill="rgba(250, 204, 21, 0.28)" stroke="#facc15" stroke-width="2.4" style="display:none;" />
+                <g id="ssa-p2-angle-c-badge" style="display:none;">
+                  <rect id="ssa-p2-angle-c-pill" x="-22" y="-10" width="44" height="17" rx="5" fill="#090d16" fill-opacity="0.95" stroke="#facc15" stroke-width="1.6" />
+                  <text id="ssa-p2-angle-c-text" x="0" y="2.5" fill="#fde047" font-size="11.5" font-weight="900" text-anchor="middle"></text>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="bg-[#0f172a]/80 rounded-xl p-3.5 border border-slate-700/70 flex flex-wrap items-center justify-between text-xs gap-3">
+          <div id="ssa-footer-hint" class="text-slate-200 font-medium">
+            操作提示：直接拖動左側活動邊或圓形端點，向左右擺動並碰觸底邊射線。
+          </div>
+          <div id="ssa-condition-footer" class="text-slate-400">
+            已知條件：鄰邊 9.0 厘米、對邊 6.0 厘米、非夾角 30°
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 即時測試 ==================== -->
+    <section id="panel-quiz" class="hidden max-w-4xl mx-auto">
+      <div class="bg-[#1e293b]/85 rounded-2xl p-5 sm:p-6 border border-slate-700/70 shadow-xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/70 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white">即時測試</h2>
+            <p class="text-xs text-slate-300 mt-1">
+              完成以下三題選擇題，檢驗對兩邊夾一角與兩邊及非夾角的理解。
+            </p>
+          </div>
+          <button
+            id="quiz-reset-btn"
+            type="button"
+            onclick="resetQuiz()"
+            class="hidden px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition-colors"
+          >
+            重新作答
+          </button>
+        </div>
+
+        <div id="quiz-list" class="space-y-5"></div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-slate-700/70">
+          <div id="quiz-score-banner" class="text-sm font-bold text-purple-300"></div>
+          <button
+            id="quiz-submit-btn"
+            type="button"
+            onclick="submitQuiz()"
+            disabled
+            class="px-6 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-600/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            提交答案
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-[#0f172a] border-t border-slate-800 py-4 text-center text-xs text-slate-400">
+    全等三角形探究實驗室 — 中二數學互動教學工具
+  </footer>
+
+  <script>
+    // ==================== 頁籤切換 ====================
+    function switchTab(tabName) {
+      const panels = {
+        taskA: document.getElementById('panel-taskA'),
+        taskB: document.getElementById('panel-taskB'),
+        quiz: document.getElementById('panel-quiz')
+      };
+      const tabs = {
+        taskA: document.getElementById('tab-taskA'),
+        taskB: document.getElementById('tab-taskB'),
+        quiz: document.getElementById('tab-quiz')
+      };
+
+      Object.keys(panels).forEach((key) => {
+        const isActive = key === tabName;
+        panels[key].classList.toggle('hidden', !isActive);
+        if (key === 'taskA' || key === 'taskB') {
+          panels[key].classList.toggle('grid', isActive);
+        }
+        if (isActive) {
+          tabs[key].className =
+            'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        } else {
+          tabs[key].className =
+            'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60';
+        }
+      });
+    }
+
+    // 統一將螢幕指標座標轉換為 SVG 畫布內部座標
+    function getSvgCoordinates(svgEl, evt) {
+      const pt = svgEl.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      const ctm = svgEl.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      const transformed = pt.matrixTransform(ctm.inverse());
+      return { x: transformed.x, y: transformed.y };
+    }
+
+    // ==================== 任務一：SAS 探究 ====================
+    const SAS_A = { x: 50, y: 200 };
+    const SAS_SCALE = 20;
+
+    const sasState = {
+      side1Cm: 8,
+      side2Cm: 6,
+      angleDeg: 75,
+      locked: false,
+      overlayEnabled: false,
+      overlayRotDeg: 0,
+      activePointerId: null
+    };
+
+    function getSasBPoint() {
+      return { x: SAS_A.x + sasState.side1Cm * SAS_SCALE, y: SAS_A.y };
+    }
+
+    function getSasCPoint(deg) {
+      const rad = (deg * Math.PI) / 180;
+      const lenPx = sasState.side2Cm * SAS_SCALE;
+      return {
+        x: SAS_A.x + lenPx * Math.cos(rad),
+        y: SAS_A.y - lenPx * Math.sin(rad)
+      };
+    }
+
+    function resetSasLab() {
+      sasState.locked = false;
+      sasState.angleDeg = 75;
+      sasState.overlayEnabled = false;
+      sasState.overlayRotDeg = 0;
+      sasState.activePointerId = null;
+      document.getElementById('sas-overlay-rot-range').value = 0;
+      document.getElementById('sas-overlay-rot-label').textContent = '0°';
+      syncSasOverlayUi();
+      renderSas();
+    }
+
+    function handleSasParamChange() {
+      sasState.side1Cm = parseFloat(document.getElementById('sas-side1-range').value);
+      sasState.side2Cm = parseFloat(document.getElementById('sas-side2-range').value);
+      document.getElementById('sas-side1-label').textContent = sasState.side1Cm.toFixed(1) + ' 厘米';
+      document.getElementById('sas-side2-label').textContent = sasState.side2Cm.toFixed(1) + ' 厘米';
+
+      sasState.locked = false;
+      sasState.overlayEnabled = false;
+      sasState.overlayRotDeg = 0;
+      document.getElementById('sas-overlay-rot-range').value = 0;
+      document.getElementById('sas-overlay-rot-label').textContent = '0°';
+      syncSasOverlayUi();
+      renderSas();
+    }
+
+    function toggleSasOverlay() {
+      if (!sasState.locked) return;
+      sasState.overlayEnabled = !sasState.overlayEnabled;
+      syncSasOverlayUi();
+      renderSas();
+    }
+
+    function syncSasOverlayUi() {
+      const btn = document.getElementById('sas-overlay-toggle');
+      const knob = document.getElementById('sas-overlay-knob');
+      const controls = document.getElementById('sas-overlay-controls');
+      const hint = document.getElementById('sas-overlay-hint');
+
+      btn.disabled = !sasState.locked;
+      if (sasState.overlayEnabled) {
+        btn.classList.remove('bg-slate-700');
+        btn.classList.add('bg-indigo-600');
+        knob.classList.remove('translate-x-1');
+        knob.classList.add('translate-x-6');
+        controls.classList.remove('hidden');
+        hint.textContent = '已疊加相同條件的三角形，可拖動滑桿旋轉查看是否完全重合。';
+      } else {
+        btn.classList.remove('bg-indigo-600');
+        btn.classList.add('bg-slate-700');
+        knob.classList.remove('translate-x-6');
+        knob.classList.add('translate-x-1');
+        controls.classList.add('hidden');
+        hint.textContent = sasState.locked
+          ? '已鎖定 50° 夾角，可開啟開關進行同儕重疊測試。'
+          : '請先將兩邊夾角調整至 50° 鎖定三角形，即可啟用同儕重疊比對。';
+      }
+    }
+
+    function handleSasOverlayRotChange(val) {
+      sasState.overlayRotDeg = parseInt(val, 10);
+      document.getElementById('sas-overlay-rot-label').textContent = sasState.overlayRotDeg + '°';
+      renderSas();
+    }
+
+    function resetSasOverlayRot() {
+      sasState.overlayRotDeg = 0;
+      document.getElementById('sas-overlay-rot-range').value = 0;
+      document.getElementById('sas-overlay-rot-label').textContent = '0°';
+      renderSas();
+    }
+
+    function renderSas() {
+      const B = getSasBPoint();
+      const C = getSasCPoint(sasState.angleDeg);
+
+      document.getElementById('sas-side1-line').setAttribute('x1', SAS_A.x);
+      document.getElementById('sas-side1-line').setAttribute('y1', SAS_A.y);
+      document.getElementById('sas-side1-line').setAttribute('x2', B.x);
+      document.getElementById('sas-side1-line').setAttribute('y2', B.y);
+      document.getElementById('sas-dot-b').setAttribute('cx', B.x);
+      document.getElementById('sas-dot-b').setAttribute('cy', B.y);
+      document.getElementById('sas-label-b').setAttribute('x', B.x + 4);
+      document.getElementById('sas-side1-text').setAttribute('x', (SAS_A.x + B.x) / 2);
+      document.getElementById('sas-side1-text').textContent = `邊長一：${sasState.side1Cm.toFixed(1)} 厘米`;
+
+      document.getElementById('sas-side2-hit').setAttribute('x1', SAS_A.x);
+      document.getElementById('sas-side2-hit').setAttribute('y1', SAS_A.y);
+      document.getElementById('sas-side2-hit').setAttribute('x2', C.x);
+      document.getElementById('sas-side2-hit').setAttribute('y2', C.y);
+      document.getElementById('sas-side2-line').setAttribute('x1', SAS_A.x);
+      document.getElementById('sas-side2-line').setAttribute('y1', SAS_A.y);
+      document.getElementById('sas-side2-line').setAttribute('x2', C.x);
+      document.getElementById('sas-side2-line').setAttribute('y2', C.y);
+      document.getElementById('sas-side2-tip').setAttribute('cx', C.x);
+      document.getElementById('sas-side2-tip').setAttribute('cy', C.y);
+      document.getElementById('sas-side2-text').setAttribute('x', (SAS_A.x + C.x) / 2 - 26);
+      document.getElementById('sas-side2-text').setAttribute('y', (SAS_A.y + C.y) / 2 - 6);
+      document.getElementById('sas-side2-text').textContent = `邊長二：${sasState.side2Cm.toFixed(1)} 厘米`;
+
+      const arcEl = document.getElementById('sas-angle-arc');
+      const arcTxt = document.getElementById('sas-angle-text');
+      const arcR = 30;
+      const radAngle = (sasState.angleDeg * Math.PI) / 180;
+      const arcEndX = SAS_A.x + arcR * Math.cos(radAngle);
+      const arcEndY = SAS_A.y - arcR * Math.sin(radAngle);
+      arcEl.style.display = 'block';
+      arcTxt.style.display = 'block';
+      arcEl.setAttribute(
+        'd',
+        `M ${SAS_A.x + arcR} ${SAS_A.y} A ${arcR} ${arcR} 0 0 0 ${arcEndX} ${arcEndY}`
+      );
+      arcTxt.setAttribute('x', SAS_A.x + 36 * Math.cos(radAngle / 2));
+      arcTxt.setAttribute('y', SAS_A.y - 36 * Math.sin(radAngle / 2));
+      arcTxt.textContent = `${Math.round(sasState.angleDeg)}°`;
+
+      const lockedGroup = document.getElementById('sas-locked-group');
+      const labelC = document.getElementById('sas-label-c');
+      const conclusionBox = document.getElementById('sas-conclusion-box');
+
+      if (sasState.locked) {
+        const rad50 = (50 * Math.PI) / 180;
+        const thirdCm = Math.sqrt(
+          sasState.side1Cm * sasState.side1Cm +
+          sasState.side2Cm * sasState.side2Cm -
+          2 * sasState.side1Cm * sasState.side2Cm * Math.cos(rad50)
+        );
+
+        lockedGroup.style.display = 'block';
+        labelC.style.display = 'block';
+        labelC.setAttribute('x', C.x);
+        labelC.setAttribute('y', C.y - 10);
+
+        document.getElementById('sas-locked-poly').setAttribute(
+          'points',
+          `${SAS_A.x},${SAS_A.y} ${B.x},${B.y} ${C.x},${C.y}`
+        );
+        document.getElementById('sas-third-side').setAttribute('x1', B.x);
+        document.getElementById('sas-third-side').setAttribute('y1', B.y);
+        document.getElementById('sas-third-side').setAttribute('x2', C.x);
+        document.getElementById('sas-third-side').setAttribute('y2', C.y);
+        document.getElementById('sas-third-label').setAttribute('x', (B.x + C.x) / 2 + 8);
+        document.getElementById('sas-third-label').setAttribute('y', (B.y + C.y) / 2 - 4);
+        document.getElementById('sas-third-label').textContent = `第三邊 ${thirdCm.toFixed(2)} 厘米`;
+
+        document.getElementById('sas-status-dot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+        document.getElementById('sas-status-text').textContent = '已鎖定 50° 夾角，第三邊已連接完成';
+        document.getElementById('sas-angle-pill').textContent = '夾角：50°（已鎖定）';
+        document.getElementById('sas-angle-pill').className =
+          'text-xs font-mono bg-emerald-500/15 px-3 py-1 rounded-full text-emerald-300 border border-emerald-500/30';
+        document.getElementById('sas-lock-state').textContent = '已鎖定於 50°';
+        document.getElementById('sas-lock-state').className = 'font-semibold text-emerald-400';
+        document.getElementById('sas-third-len').textContent = thirdCm.toFixed(2) + ' 厘米';
+        conclusionBox.classList.remove('hidden');
+      } else {
+        lockedGroup.style.display = 'none';
+        labelC.style.display = 'none';
+        conclusionBox.classList.add('hidden');
+
+        document.getElementById('sas-status-dot').className = 'w-3 h-3 rounded-full bg-amber-400';
+        document.getElementById('sas-status-text').textContent = '自由移動邊長二，尋找 50° 夾角鎖定';
+        document.getElementById('sas-angle-pill').textContent = `目前夾角：${Math.round(sasState.angleDeg)}°`;
+        document.getElementById('sas-angle-pill').className =
+          'text-xs font-mono bg-[#0f172a] px-3 py-1 rounded-full text-amber-300 border border-slate-700';
+        document.getElementById('sas-lock-state').textContent = '尚未鎖定 50°';
+        document.getElementById('sas-lock-state').className = 'font-semibold text-amber-300';
+        document.getElementById('sas-third-len').textContent = '--';
+      }
+
+      const overlayGroup = document.getElementById('sas-overlay-group');
+      if (sasState.locked && sasState.overlayEnabled) {
+        overlayGroup.style.display = 'block';
+        const rotRad = (sasState.overlayRotDeg * Math.PI) / 180;
+        const rotateAroundA = (pt) => {
+          const dx = pt.x - SAS_A.x;
+          const dy = pt.y - SAS_A.y;
+          return {
+            x: SAS_A.x + dx * Math.cos(rotRad) - dy * Math.sin(rotRad),
+            y: SAS_A.y + dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+          };
+        };
+        const oA = SAS_A;
+        const oB = rotateAroundA(B);
+        const oC = rotateAroundA(C);
+        document.getElementById('sas-overlay-poly').setAttribute(
+          'points',
+          `${oA.x},${oA.y} ${oB.x},${oB.y} ${oC.x},${oC.y}`
+        );
+        const centroidX = (oA.x + oB.x + oC.x) / 3;
+        const centroidY = (oA.y + oB.y + oC.y) / 3;
+        document.getElementById('sas-overlay-label').setAttribute('x', centroidX);
+        document.getElementById('sas-overlay-label').setAttribute('y', centroidY);
+      } else {
+        overlayGroup.style.display = 'none';
+      }
+    }
+
+    function updateSasAngleFromPointer(evt) {
+      if (sasState.locked) return;
+      const svgEl = document.getElementById('sas-svg');
+      const pt = getSvgCoordinates(svgEl, evt);
+      const dx = pt.x - SAS_A.x;
+      const dy = SAS_A.y - pt.y;
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg < 0) deg += 360;
+      if (deg > 180) {
+        deg = deg > 270 ? 0 : 180;
+      }
+      if (deg < 5) deg = 5;
+      if (deg > 165) deg = 165;
+
+      if (Math.abs(deg - 50) <= 1.8) {
+        sasState.angleDeg = 50;
+        sasState.locked = true;
+        sasState.activePointerId = null;
+        syncSasOverlayUi();
+      } else {
+        sasState.angleDeg = deg;
+      }
+      renderSas();
+    }
+
+    const sasSide2Group = document.getElementById('sas-side2-group');
+    sasSide2Group.addEventListener('pointerdown', (evt) => {
+      if (sasState.locked) return;
+      evt.preventDefault();
+      sasState.activePointerId = evt.pointerId;
+      sasSide2Group.setPointerCapture(evt.pointerId);
+      updateSasAngleFromPointer(evt);
+    });
+    sasSide2Group.addEventListener('pointermove', (evt) => {
+      if (sasState.activePointerId !== evt.pointerId) return;
+      evt.preventDefault();
+      updateSasAngleFromPointer(evt);
+    });
+    sasSide2Group.addEventListener('pointerup', (evt) => {
+      if (sasState.activePointerId === evt.pointerId) {
+        sasState.activePointerId = null;
+      }
+    });
+    sasSide2Group.addEventListener('pointercancel', (evt) => {
+      if (sasState.activePointerId === evt.pointerId) {
+        sasState.activePointerId = null;
+      }
+    });
+
+    // ==================== 任務二：SSA 陷阱（左右雙獨立面板，可調邊長） ====================
+    const SSA_SCALE = 17.5;
+    const SSA_RAD30 = (30 * Math.PI) / 180;
+    const SSA_P1_A = { x: 40, y: 220 };
+    const SSA_P2_A = { x: 420, y: 220 };
+
+    const ssaDualState = {
+      adjCm: 9.0,
+      oppCm: 6.0,
+      // 0: 正在操作左側三角形 1；1: 左側已鎖定，正在操作右側三角形 2；2: 兩者皆鎖定
+      step: 0,
+      p1Type: null, // 'obtuse' 或 'acute'
+      p1X: null,
+      p1AngleRad: 1.57,
+      p2Type: null,
+      p2X: null,
+      p2AngleRad: 1.57,
+      draggingPanel: null, // 1 或 2
+      activePointerId: null,
+      showAngleC: false
+    };
+
+    function toggleSsaShowAngleC() {
+      ssaDualState.showAngleC = !ssaDualState.showAngleC;
+      const btn = document.getElementById('ssa-show-c-btn');
+      if (btn) {
+        if (ssaDualState.showAngleC) {
+          btn.textContent = '顯示 ∠C：開';
+          btn.className =
+            'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/60 transition-colors';
+        } else {
+          btn.textContent = '顯示 ∠C：關';
+          btn.className =
+            'text-xs font-semibold px-2.5 py-1 rounded-full bg-[#0f172a] text-slate-300 border border-slate-600 hover:border-amber-400/60 hover:text-amber-200 transition-colors';
+        }
+      }
+      renderSsaDual();
+    }
+
+    function getSsaGeometry() {
+      const bLen = ssaDualState.adjCm * SSA_SCALE;
+      const aLen = ssaDualState.oppCm * SSA_SCALE;
+      const p1C = {
+        x: SSA_P1_A.x + bLen * Math.cos(SSA_RAD30),
+        y: SSA_P1_A.y - bLen * Math.sin(SSA_RAD30)
+      };
+      const p2C = {
+        x: SSA_P2_A.x + bLen * Math.cos(SSA_RAD30),
+        y: SSA_P2_A.y - bLen * Math.sin(SSA_RAD30)
+      };
+      const hCm = ssaDualState.adjCm * Math.sin(SSA_RAD30); // adj * 0.5
+      const hPx = bLen * Math.sin(SSA_RAD30);
+
+      // 判斷交點數量 (0, 1, or 2)
+      let numSolutions = 0;
+      let offsetPx = 0;
+      if (ssaDualState.oppCm < hCm - 1e-6) {
+        numSolutions = 0;
+      } else if (Math.abs(ssaDualState.oppCm - hCm) <= 1e-6) {
+        numSolutions = 1;
+        offsetPx = 0;
+      } else if (ssaDualState.oppCm >= ssaDualState.adjCm - 1e-6) {
+        numSolutions = 1;
+        offsetPx = Math.sqrt(Math.max(0, aLen * aLen - hPx * hPx));
+      } else {
+        numSolutions = 2;
+        offsetPx = Math.sqrt(Math.max(0, aLen * aLen - hPx * hPx));
+      }
+
+      const hasObtuse = numSolutions === 2;
+      const hasAcute = numSolutions >= 1;
+
+      const p1ObtuseX = hasObtuse ? p1C.x - offsetPx : null;
+      const p1AcuteX = hasAcute ? p1C.x + offsetPx : null;
+      const p2ObtuseX = hasObtuse ? p2C.x - offsetPx : null;
+      const p2AcuteX = hasAcute ? p2C.x + offsetPx : null;
+
+      // 計算實際內角度數 (∠B 與 ∠C)
+      const sinB = Math.min(1, (ssaDualState.adjCm * Math.sin(SSA_RAD30)) / ssaDualState.oppCm);
+      const acuteBDeg = Math.round((Math.asin(sinB) * 180) / Math.PI);
+      const obtuseBDeg = 180 - acuteBDeg;
+      const acuteCDeg = 180 - 30 - acuteBDeg;
+      const obtuseCDeg = 180 - 30 - obtuseBDeg;
+
+      return {
+        bLen,
+        aLen,
+        p1C,
+        p2C,
+        hCm,
+        numSolutions,
+        hasObtuse,
+        hasAcute,
+        p1ObtuseX,
+        p1AcuteX,
+        p2ObtuseX,
+        p2AcuteX,
+        acuteBDeg,
+        obtuseBDeg,
+        acuteCDeg,
+        obtuseCDeg
+      };
+    }
+
+    function handleSsaParamChange() {
+      ssaDualState.adjCm = parseFloat(document.getElementById('ssa-adj-range').value);
+      ssaDualState.oppCm = parseFloat(document.getElementById('ssa-opp-range').value);
+      document.getElementById('ssa-adj-label').textContent = ssaDualState.adjCm.toFixed(1) + ' 厘米';
+      document.getElementById('ssa-opp-label').textContent = ssaDualState.oppCm.toFixed(1) + ' 厘米';
+      resetSsaLab();
+    }
+
+    function resetSsaLab() {
+      ssaDualState.step = 0;
+      ssaDualState.p1Type = null;
+      ssaDualState.p1X = null;
+      ssaDualState.p1AngleRad = 1.57;
+      ssaDualState.p2Type = null;
+      ssaDualState.p2X = null;
+      ssaDualState.p2AngleRad = 1.57;
+      ssaDualState.draggingPanel = null;
+      ssaDualState.activePointerId = null;
+      document.getElementById('ssa-duplicate-hint').classList.add('hidden');
+      const p2DupBanner = document.getElementById('ssa-p2-dup-banner');
+      if (p2DupBanner) p2DupBanner.style.display = 'none';
+      renderSsaDual();
+    }
+
+    function distPointToSegment(px, py, ax, ay, bx, by) {
+      const vx = bx - ax;
+      const vy = by - ay;
+      const lenSq = vx * vx + vy * vy;
+      if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+      const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lenSq));
+      return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+    }
+
+    // 繪製三角形內角扇形弧線與高對比度數徽章（頂點 V，兩鄰邊端點 P1、P2，面板邊界 bounds）
+    function renderInteriorAngleSvg(arcEl, badgeEl, pillEl, textEl, V, P1, P2, bounds, degreeVal) {
+      const len1 = Math.hypot(P1.x - V.x, P1.y - V.y);
+      const len2 = Math.hypot(P2.x - V.x, P2.y - V.y);
+      const minSide = Math.max(18, Math.min(len1, len2));
+      const radius = Math.min(26, Math.max(14, minSide * 0.34));
+
+      const a1 = Math.atan2(P1.y - V.y, P1.x - V.x);
+      const a2 = Math.atan2(P2.y - V.y, P2.x - V.x);
+      let diff = a2 - a1;
+      while (diff <= -Math.PI) diff += 2 * Math.PI;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+
+      const sweepFlag = diff > 0 ? 1 : 0;
+      const sx = V.x + radius * Math.cos(a1);
+      const sy = V.y + radius * Math.sin(a1);
+      const ex = V.x + radius * Math.cos(a2);
+      const ey = V.y + radius * Math.sin(a2);
+
+      arcEl.setAttribute('d', `M ${V.x} ${V.y} L ${sx} ${sy} A ${radius} ${radius} 0 0 ${sweepFlag} ${ex} ${ey} Z`);
+
+      const midAngle = a1 + diff / 2;
+      const labelText = `${degreeVal}°`;
+      textEl.textContent = labelText;
+
+      const pillW = labelText.length >= 4 ? 46 : 38;
+      const pillH = 17;
+      pillEl.setAttribute('x', -pillW / 2);
+      pillEl.setAttribute('y', -pillH / 2 - 0.5);
+      pillEl.setAttribute('width', pillW);
+      pillEl.setAttribute('height', pillH);
+
+      // 沿角平分線與外擴候選距離搜尋最不易被邊線/底邊遮擋的位置
+      const candidateRadii = [radius + 14, radius + 24, radius + 34, radius + 44, Math.max(24, minSide * 0.55)];
+      let best = null;
+      let bestScore = -Infinity;
+
+      for (const r of candidateRadii) {
+        let cx = V.x + r * Math.cos(midAngle);
+        let cy = V.y + r * Math.sin(midAngle);
+
+        // 若靠近底邊射線（y = 220），優先往上移出底邊與文字標籤（y = 238）
+        if (Math.abs(cy - SSA_P1_A.y) < 12) {
+          cy = SSA_P1_A.y - 15;
+        }
+
+        // 限制在所屬面板內
+        const minX = bounds.minX + pillW / 2 + 4;
+        const maxX = bounds.maxX - pillW / 2 - 4;
+        const minY = bounds.minY + pillH / 2 + 4;
+        const maxY = SSA_P1_A.y - 12;
+        cx = Math.max(minX, Math.min(maxX, cx));
+        cy = Math.max(minY, Math.min(maxY, cy));
+
+        // 計算徽章矩形四角到三條三角形邊線的最小距離
+        const corners = [
+          [cx - pillW / 2, cy - pillH / 2],
+          [cx + pillW / 2, cy - pillH / 2],
+          [cx - pillW / 2, cy + pillH / 2],
+          [cx + pillW / 2, cy + pillH / 2],
+          [cx, cy]
+        ];
+        let minEdgeDist = Infinity;
+        for (const [qx, qy] of corners) {
+          const d1 = distPointToSegment(qx, qy, V.x, V.y, P1.x, P1.y);
+          const d2 = distPointToSegment(qx, qy, V.x, V.y, P2.x, P2.y);
+          const d3 = distPointToSegment(qx, qy, P1.x, P1.y, P2.x, P2.y);
+          minEdgeDist = Math.min(minEdgeDist, d1, d2, d3);
+        }
+
+        // 避免蓋住底邊射線或交點小圓點
+        const distBaseline = Math.abs(cy - SSA_P1_A.y);
+        const penalty = (minEdgeDist < 8 ? (8 - minEdgeDist) * 12 : 0) + (distBaseline < 11 ? (11 - distBaseline) * 8 : 0);
+        const score = minEdgeDist - penalty - Math.abs(r - (radius + 18)) * 0.25;
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = { x: cx, y: cy };
+        }
+      }
+
+      badgeEl.setAttribute('transform', `translate(${best.x.toFixed(1)}, ${best.y.toFixed(1)})`);
+    }
+
+    function renderSsaDual() {
+      const geom = getSsaGeometry();
+      const adjStr = ssaDualState.adjCm.toFixed(1);
+      const oppStr = ssaDualState.oppCm.toFixed(1);
+
+      // 更新提示與條件文字
+      const caseHintEl = document.getElementById('ssa-case-hint');
+      if (geom.numSolutions === 2) {
+        caseHintEl.textContent = `目前條件（鄰邊 ${adjStr} cm、對邊 ${oppStr} cm、30°）可產生 2 個不同三角形。`;
+        caseHintEl.className = 'text-[11px] text-amber-300/90 leading-snug';
+      } else if (geom.numSolutions === 1) {
+        caseHintEl.textContent = `目前條件（鄰邊 ${adjStr} cm、對邊 ${oppStr} cm、30°）只會交於 1 點（僅 1 個三角形）。`;
+        caseHintEl.className = 'text-[11px] text-cyan-300/90 leading-snug';
+      } else {
+        caseHintEl.textContent = `目前對邊（${oppStr} cm）太短，無法碰到底邊射線（0 個三角形）。`;
+        caseHintEl.className = 'text-[11px] text-rose-300/90 leading-snug';
+      }
+
+      document.getElementById('ssa-condition-footer').textContent =
+        `已知條件：鄰邊 ${adjStr} 厘米、對邊 ${oppStr} 厘米、非夾角 30°`;
+      document.getElementById('ssa-conclusion-text').textContent =
+        `相同的「兩邊及非夾角」條件（${adjStr} 厘米、${oppStr} 厘米、30°），竟能拼出兩個不同形狀的三角形（其中∠B 分別為鈍角與銳角）！因此「兩邊及非夾角」不能作為判定全等三角形的條件。`;
+
+      // 更新固定鄰邊與頂點 C 位置（左、右兩面板）
+      document.getElementById('ssa-p1-adj-line').setAttribute('x2', geom.p1C.x);
+      document.getElementById('ssa-p1-adj-line').setAttribute('y2', geom.p1C.y);
+      document.getElementById('ssa-p1-adj-label').setAttribute('x', (SSA_P1_A.x + geom.p1C.x) / 2 - 22);
+      document.getElementById('ssa-p1-adj-label').setAttribute('y', (SSA_P1_A.y + geom.p1C.y) / 2 - 8);
+      document.getElementById('ssa-p1-adj-label').textContent = `${adjStr} 厘米`;
+      document.getElementById('ssa-p1-dot-c').setAttribute('cx', geom.p1C.x);
+      document.getElementById('ssa-p1-dot-c').setAttribute('cy', geom.p1C.y);
+      document.getElementById('ssa-p1-label-c').setAttribute('x', geom.p1C.x);
+      document.getElementById('ssa-p1-label-c').setAttribute('y', geom.p1C.y - 13);
+
+      document.getElementById('ssa-p2-adj-line').setAttribute('x2', geom.p2C.x);
+      document.getElementById('ssa-p2-adj-line').setAttribute('y2', geom.p2C.y);
+      document.getElementById('ssa-p2-adj-label').setAttribute('x', (SSA_P2_A.x + geom.p2C.x) / 2 - 22);
+      document.getElementById('ssa-p2-adj-label').setAttribute('y', (SSA_P2_A.y + geom.p2C.y) / 2 - 8);
+      document.getElementById('ssa-p2-adj-label').textContent = `${adjStr} 厘米`;
+      document.getElementById('ssa-p2-dot-c').setAttribute('cx', geom.p2C.x);
+      document.getElementById('ssa-p2-dot-c').setAttribute('cy', geom.p2C.y);
+      document.getElementById('ssa-p2-label-c').setAttribute('x', geom.p2C.x);
+      document.getElementById('ssa-p2-label-c').setAttribute('y', geom.p2C.y - 13);
+
+      // 更新底邊射線交點提示標記位置
+      const p1MarkObt = document.getElementById('ssa-p1-mark-obtuse');
+      const p1MarkAct = document.getElementById('ssa-p1-mark-acute');
+      const p2MarkObt = document.getElementById('ssa-p2-mark-obtuse');
+      const p2MarkAct = document.getElementById('ssa-p2-mark-acute');
+
+      if (geom.hasObtuse) {
+        p1MarkObt.setAttribute('cx', geom.p1ObtuseX);
+        p2MarkObt.setAttribute('cx', geom.p2ObtuseX);
+      }
+      if (geom.hasAcute) {
+        p1MarkAct.setAttribute('cx', geom.p1AcuteX);
+        p2MarkAct.setAttribute('cx', geom.p2AcuteX);
+      }
+      p1MarkObt.style.display = 'none';
+      p2MarkObt.style.display = 'none';
+      p1MarkAct.style.display = 'none';
+      p2MarkAct.style.display = 'none';
+
+      // ===== 渲染左側面板 1 =====
+      const p1TipX = ssaDualState.p1Type
+        ? ssaDualState.p1X
+        : geom.p1C.x + geom.aLen * Math.cos(ssaDualState.p1AngleRad);
+      const p1TipY = ssaDualState.p1Type
+        ? SSA_P1_A.y
+        : geom.p1C.y + geom.aLen * Math.sin(ssaDualState.p1AngleRad);
+
+      document.getElementById('ssa-p1-stick-hit').setAttribute('x1', geom.p1C.x);
+      document.getElementById('ssa-p1-stick-hit').setAttribute('y1', geom.p1C.y);
+      document.getElementById('ssa-p1-stick-hit').setAttribute('x2', p1TipX);
+      document.getElementById('ssa-p1-stick-hit').setAttribute('y2', p1TipY);
+
+      document.getElementById('ssa-p1-stick-line').setAttribute('x1', geom.p1C.x);
+      document.getElementById('ssa-p1-stick-line').setAttribute('y1', geom.p1C.y);
+      document.getElementById('ssa-p1-stick-line').setAttribute('x2', p1TipX);
+      document.getElementById('ssa-p1-stick-line').setAttribute('y2', p1TipY);
+
+      document.getElementById('ssa-p1-stick-tip').setAttribute('cx', p1TipX);
+      document.getElementById('ssa-p1-stick-tip').setAttribute('cy', p1TipY);
+
+      document.getElementById('ssa-p1-stick-label').setAttribute('x', (geom.p1C.x + p1TipX) / 2 + 10);
+      document.getElementById('ssa-p1-stick-label').setAttribute('y', (geom.p1C.y + p1TipY) / 2);
+      document.getElementById('ssa-p1-stick-label').textContent = `${oppStr} 厘米`;
+
+      const p1Poly = document.getElementById('ssa-p1-poly');
+      const p1Badge = document.getElementById('ssa-badge-1');
+      const p1VertexB = document.getElementById('ssa-p1-vertex-b');
+      const p1StickGroup = document.getElementById('ssa-p1-stick-group');
+      const p1AnglesGroup = document.getElementById('ssa-p1-angles-group');
+
+      if (ssaDualState.p1Type) {
+        const isObtuse1 = ssaDualState.p1Type === 'obtuse';
+        const typeLabel = geom.acuteBDeg === 90
+          ? '∠B 為直角'
+          : (isObtuse1 ? '∠B 為鈍角' : '∠B 為銳角');
+        const degB1 = isObtuse1 ? geom.obtuseBDeg : geom.acuteBDeg;
+        const degC1 = isObtuse1 ? geom.obtuseCDeg : geom.acuteCDeg;
+        const ptB1 = { x: ssaDualState.p1X, y: SSA_P1_A.y };
+
+        p1Poly.style.display = 'block';
+        p1Poly.setAttribute(
+          'points',
+          `${SSA_P1_A.x},${SSA_P1_A.y} ${ptB1.x},${ptB1.y} ${geom.p1C.x},${geom.p1C.y}`
+        );
+        p1AnglesGroup.style.display = 'block';
+        const p1Bounds = { minX: 14, maxX: 366, minY: 44 };
+        renderInteriorAngleSvg(
+          document.getElementById('ssa-p1-angle-b-arc'),
+          document.getElementById('ssa-p1-angle-b-badge'),
+          document.getElementById('ssa-p1-angle-b-pill'),
+          document.getElementById('ssa-p1-angle-b-text'),
+          ptB1,
+          SSA_P1_A,
+          geom.p1C,
+          p1Bounds,
+          degB1
+        );
+        const p1CArc = document.getElementById('ssa-p1-angle-c-arc');
+        const p1CBadge = document.getElementById('ssa-p1-angle-c-badge');
+        if (ssaDualState.showAngleC) {
+          p1CArc.style.display = 'block';
+          p1CBadge.style.display = 'block';
+          renderInteriorAngleSvg(
+            p1CArc,
+            p1CBadge,
+            document.getElementById('ssa-p1-angle-c-pill'),
+            document.getElementById('ssa-p1-angle-c-text'),
+            geom.p1C,
+            SSA_P1_A,
+            ptB1,
+            p1Bounds,
+            degC1
+          );
+        } else {
+          p1CArc.style.display = 'none';
+          p1CBadge.style.display = 'none';
+        }
+
+        p1Badge.style.display = 'block';
+        document.getElementById('ssa-badge-1-text').textContent = `🔒 三角形 1 已鎖定：${typeLabel}`;
+        p1VertexB.style.display = 'block';
+        p1VertexB.setAttribute('x', ssaDualState.p1X);
+        p1StickGroup.classList.remove('canvas-drag-target');
+        document.getElementById('ssa-p1-stick-tip').setAttribute('fill', '#f43f5e');
+        document.getElementById('ssa-p1-stick-tip').setAttribute('r', '6');
+      } else {
+        p1Poly.style.display = 'none';
+        p1AnglesGroup.style.display = 'none';
+        p1Badge.style.display = 'none';
+        p1VertexB.style.display = 'none';
+        p1StickGroup.classList.add('canvas-drag-target');
+        document.getElementById('ssa-p1-stick-tip').setAttribute('fill', '#fecdd3');
+        document.getElementById('ssa-p1-stick-tip').setAttribute('r', '9.5');
+      }
+
+      // ===== 渲染右側面板 2 =====
+      const panel2El = document.getElementById('ssa-panel-2');
+      panel2El.setAttribute('opacity', (ssaDualState.step >= 1 && geom.numSolutions === 2) ? '1' : '0.35');
+
+      const p2TipX = ssaDualState.p2Type
+        ? ssaDualState.p2X
+        : geom.p2C.x + geom.aLen * Math.cos(ssaDualState.p2AngleRad);
+      const p2TipY = ssaDualState.p2Type
+        ? SSA_P2_A.y
+        : geom.p2C.y + geom.aLen * Math.sin(ssaDualState.p2AngleRad);
+
+      document.getElementById('ssa-p2-stick-hit').setAttribute('x1', geom.p2C.x);
+      document.getElementById('ssa-p2-stick-hit').setAttribute('y1', geom.p2C.y);
+      document.getElementById('ssa-p2-stick-hit').setAttribute('x2', p2TipX);
+      document.getElementById('ssa-p2-stick-hit').setAttribute('y2', p2TipY);
+
+      document.getElementById('ssa-p2-stick-line').setAttribute('x1', geom.p2C.x);
+      document.getElementById('ssa-p2-stick-line').setAttribute('y1', geom.p2C.y);
+      document.getElementById('ssa-p2-stick-line').setAttribute('x2', p2TipX);
+      document.getElementById('ssa-p2-stick-line').setAttribute('y2', p2TipY);
+
+      document.getElementById('ssa-p2-stick-tip').setAttribute('cx', p2TipX);
+      document.getElementById('ssa-p2-stick-tip').setAttribute('cy', p2TipY);
+
+      document.getElementById('ssa-p2-stick-label').setAttribute('x', (geom.p2C.x + p2TipX) / 2 + 10);
+      document.getElementById('ssa-p2-stick-label').setAttribute('y', (geom.p2C.y + p2TipY) / 2);
+      document.getElementById('ssa-p2-stick-label').textContent = `${oppStr} 厘米`;
+
+      const p2Poly = document.getElementById('ssa-p2-poly');
+      const p2Badge = document.getElementById('ssa-badge-2');
+      const p2VertexB = document.getElementById('ssa-p2-vertex-b');
+      const p2StickGroup = document.getElementById('ssa-p2-stick-group');
+      const p2AnglesGroup = document.getElementById('ssa-p2-angles-group');
+
+      if (ssaDualState.p2Type) {
+        const isObtuse2 = ssaDualState.p2Type === 'obtuse';
+        const typeLabel2 = isObtuse2 ? '∠B 為鈍角' : '∠B 為銳角';
+        const degB2 = isObtuse2 ? geom.obtuseBDeg : geom.acuteBDeg;
+        const degC2 = isObtuse2 ? geom.obtuseCDeg : geom.acuteCDeg;
+        const ptB2 = { x: ssaDualState.p2X, y: SSA_P2_A.y };
+
+        p2Poly.style.display = 'block';
+        p2Poly.setAttribute(
+          'points',
+          `${SSA_P2_A.x},${SSA_P2_A.y} ${ptB2.x},${ptB2.y} ${geom.p2C.x},${geom.p2C.y}`
+        );
+        p2AnglesGroup.style.display = 'block';
+        const p2Bounds = { minX: 394, maxX: 746, minY: 44 };
+        renderInteriorAngleSvg(
+          document.getElementById('ssa-p2-angle-b-arc'),
+          document.getElementById('ssa-p2-angle-b-badge'),
+          document.getElementById('ssa-p2-angle-b-pill'),
+          document.getElementById('ssa-p2-angle-b-text'),
+          ptB2,
+          SSA_P2_A,
+          geom.p2C,
+          p2Bounds,
+          degB2
+        );
+        const p2CArc = document.getElementById('ssa-p2-angle-c-arc');
+        const p2CBadge = document.getElementById('ssa-p2-angle-c-badge');
+        if (ssaDualState.showAngleC) {
+          p2CArc.style.display = 'block';
+          p2CBadge.style.display = 'block';
+          renderInteriorAngleSvg(
+            p2CArc,
+            p2CBadge,
+            document.getElementById('ssa-p2-angle-c-pill'),
+            document.getElementById('ssa-p2-angle-c-text'),
+            geom.p2C,
+            SSA_P2_A,
+            ptB2,
+            p2Bounds,
+            degC2
+          );
+        } else {
+          p2CArc.style.display = 'none';
+          p2CBadge.style.display = 'none';
+        }
+
+        p2Badge.style.display = 'block';
+        document.getElementById('ssa-badge-2-text').textContent = `🔒 三角形 2 已鎖定：${typeLabel2}`;
+        p2VertexB.style.display = 'block';
+        p2VertexB.setAttribute('x', ssaDualState.p2X);
+        p2StickGroup.classList.remove('canvas-drag-target');
+        document.getElementById('ssa-p2-stick-tip').setAttribute('fill', '#22d3ee');
+        document.getElementById('ssa-p2-stick-tip').setAttribute('r', '6');
+      } else {
+        p2Poly.style.display = 'none';
+        p2AnglesGroup.style.display = 'none';
+        p2Badge.style.display = 'none';
+        p2VertexB.style.display = 'none';
+        if (ssaDualState.step === 1 && geom.numSolutions === 2) {
+          p2StickGroup.classList.add('canvas-drag-target');
+        } else {
+          p2StickGroup.classList.remove('canvas-drag-target');
+        }
+        document.getElementById('ssa-p2-stick-tip').setAttribute('fill', '#bae6fd');
+        document.getElementById('ssa-p2-stick-tip').setAttribute('r', '9.5');
+      }
+
+      // ===== 更新左側步驟卡片與頂部狀態 =====
+      const card1 = document.getElementById('ssa-card-1');
+      const card2 = document.getElementById('ssa-card-2');
+      const conclusionBox = document.getElementById('ssa-conclusion-box');
+
+      if (ssaDualState.step === 0) {
+        document.getElementById('ssa-step-title').textContent = '第一步：拼出三角形 1';
+        card1.textContent = geom.numSolutions === 0
+          ? '三角形 1：對邊太短，請調長對邊'
+          : '三角形 1：請拖動左側活動邊';
+        card1.className = 'px-3 py-2 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-500/35 font-semibold';
+        card2.textContent = geom.numSolutions === 2
+          ? '三角形 2：等待左側鎖定後啟動'
+          : '三角形 2：目前條件無第二個解';
+        card2.className = 'px-3 py-2 rounded-lg bg-slate-800/80 text-slate-400 border border-slate-700';
+        document.getElementById('ssa-status-dot').className = 'w-3 h-3 rounded-full bg-amber-400';
+        document.getElementById('ssa-status-text').textContent = geom.numSolutions === 0
+          ? `活動對邊 ${oppStr} 厘米無法碰觸底邊射線，請拉長對邊`
+          : `拖動左側 ${oppStr} 厘米活動邊末端，碰觸底邊射線鎖定三角形 1`;
+        document.getElementById('ssa-progress-pill').textContent = `完成進度：0 / ${geom.numSolutions}`;
+        document.getElementById('ssa-progress-pill').className =
+          'text-xs font-mono bg-[#0f172a] px-3 py-1 rounded-full text-amber-300 border border-slate-700';
+        document.getElementById('ssa-footer-hint').textContent =
+          '操作提示：可先用左側滑桿調整邊長，再拖動左側活動邊碰觸底邊射線。';
+        conclusionBox.classList.add('hidden');
+      } else if (ssaDualState.step === 1 && geom.numSolutions === 2) {
+        const t1Name = ssaDualState.p1Type === 'obtuse' ? '∠B 鈍角' : '∠B 銳角';
+        const targetName = ssaDualState.p1Type === 'obtuse' ? '∠B 銳角' : '∠B 鈍角';
+        document.getElementById('ssa-step-title').textContent = '第二步：拼出三角形 2';
+        card1.textContent = `三角形 1：已鎖定（${t1Name}）`;
+        card1.className = 'px-3 py-2 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold';
+        card2.textContent = `三角形 2：請拖動右側活動邊（尋找${targetName}）`;
+        card2.className = 'px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-semibold';
+        document.getElementById('ssa-status-dot').className = 'w-3 h-3 rounded-full bg-cyan-400';
+        document.getElementById('ssa-status-text').textContent = `左側已鎖定${t1Name}，請在右側擺動找出另一個交點`;
+        document.getElementById('ssa-progress-pill').textContent = '完成進度：1 / 2';
+        document.getElementById('ssa-progress-pill').className =
+          'text-xs font-mono bg-[#0f172a] px-3 py-1 rounded-full text-cyan-300 border border-slate-700';
+        document.getElementById('ssa-footer-hint').textContent =
+          '操作提示：拖動右側藍色活動邊，擺動至底邊射線上的另一個交點。';
+        conclusionBox.classList.add('hidden');
+      } else if (ssaDualState.step === 1 && geom.numSolutions === 1) {
+        const singleName = geom.acuteBDeg === 90 ? '∠B 直角' : '∠B 銳角';
+        document.getElementById('ssa-step-title').textContent = '單解情況：僅有一個交點';
+        card1.textContent = `三角形 1：已鎖定（${singleName}）`;
+        card1.className = 'px-3 py-2 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold';
+        card2.textContent = '三角形 2：此邊長組合沒有第二個交點';
+        card2.className = 'px-3 py-2 rounded-lg bg-slate-800/80 text-slate-400 border border-slate-700';
+        document.getElementById('ssa-status-dot').className = 'w-3 h-3 rounded-full bg-cyan-400';
+        document.getElementById('ssa-status-text').textContent = '此邊長組合只有 1 個交點；試試把對邊調短到「鄰邊一半與鄰邊之間」找出雙解！';
+        document.getElementById('ssa-progress-pill').textContent = '完成進度：1 / 1';
+        document.getElementById('ssa-progress-pill').className =
+          'text-xs font-mono bg-cyan-500/15 px-3 py-1 rounded-full text-cyan-300 border border-cyan-500/30';
+        document.getElementById('ssa-footer-hint').textContent =
+          '提示：當對邊介乎「鄰邊 × 0.5」與「鄰邊」之間時，便會出現兩個不同三角形！';
+        conclusionBox.classList.add('hidden');
+      } else {
+        const t1Name = ssaDualState.p1Type === 'obtuse' ? '∠B 鈍角' : '∠B 銳角';
+        const t2Name = ssaDualState.p2Type === 'obtuse' ? '∠B 鈍角' : '∠B 銳角';
+        document.getElementById('ssa-step-title').textContent = '探究完成：兩者並排對比';
+        card1.textContent = `三角形 1：已鎖定（${t1Name}）`;
+        card1.className = 'px-3 py-2 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold';
+        card2.textContent = `三角形 2：已鎖定（${t2Name}）`;
+        card2.className = 'px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-semibold';
+        document.getElementById('ssa-status-dot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+        document.getElementById('ssa-status-text').textContent = '成功找出兩個形狀完全不同的三角形！';
+        document.getElementById('ssa-progress-pill').textContent = '完成進度：2 / 2';
+        document.getElementById('ssa-progress-pill').className =
+          'text-xs font-mono bg-emerald-500/15 px-3 py-1 rounded-full text-emerald-300 border border-emerald-500/30';
+        document.getElementById('ssa-footer-hint').textContent =
+          '對比結果：左右兩個三角形條件完全相同，但形狀明顯不同；可調整滑桿或按「重新實驗」再試。';
+        document.getElementById('ssa-duplicate-hint').classList.add('hidden');
+        conclusionBox.classList.remove('hidden');
+      }
+    }
+
+    function handleSsaDragMove(evt) {
+      const geom = getSsaGeometry();
+      if (geom.numSolutions === 0) return;
+
+      const svgEl = document.getElementById('ssa-dual-svg');
+      const pt = getSvgCoordinates(svgEl, evt);
+      const tolY = 14;
+      const tolX = 20;
+
+      if (ssaDualState.draggingPanel === 1 && ssaDualState.step === 0) {
+        const rad = Math.atan2(pt.y - geom.p1C.y, pt.x - geom.p1C.x);
+        ssaDualState.p1AngleRad = rad;
+        const tipX = geom.p1C.x + geom.aLen * Math.cos(rad);
+        const tipY = geom.p1C.y + geom.aLen * Math.sin(rad);
+
+        if (Math.abs(tipY - SSA_P1_A.y) <= tolY) {
+          if (geom.hasObtuse && Math.abs(tipX - geom.p1ObtuseX) <= tolX) {
+            ssaDualState.p1Type = 'obtuse';
+            ssaDualState.p1X = geom.p1ObtuseX;
+            ssaDualState.step = 1;
+            ssaDualState.draggingPanel = null;
+            ssaDualState.activePointerId = null;
+          } else if (geom.hasAcute && Math.abs(tipX - geom.p1AcuteX) <= tolX) {
+            ssaDualState.p1Type = 'acute';
+            ssaDualState.p1X = geom.p1AcuteX;
+            ssaDualState.step = 1;
+            ssaDualState.draggingPanel = null;
+            ssaDualState.activePointerId = null;
+          }
+        }
+        renderSsaDual();
+      } else if (ssaDualState.draggingPanel === 2 && ssaDualState.step === 1 && geom.numSolutions === 2) {
+        const rad = Math.atan2(pt.y - geom.p2C.y, pt.x - geom.p2C.x);
+        ssaDualState.p2AngleRad = rad;
+        const tipX = geom.p2C.x + geom.aLen * Math.cos(rad);
+        const tipY = geom.p2C.y + geom.aLen * Math.sin(rad);
+        const dupHint = document.getElementById('ssa-duplicate-hint');
+
+        if (Math.abs(tipY - SSA_P2_A.y) <= tolY) {
+          const nearObtuse = geom.hasObtuse && Math.abs(tipX - geom.p2ObtuseX) <= tolX;
+          const nearAcute = geom.hasAcute && Math.abs(tipX - geom.p2AcuteX) <= tolX;
+
+          if (nearObtuse) {
+            if (ssaDualState.p1Type === 'obtuse') {
+              dupHint.classList.remove('hidden');
+              document.getElementById('ssa-p2-dup-banner').style.display = 'block';
+            } else {
+              dupHint.classList.add('hidden');
+              document.getElementById('ssa-p2-dup-banner').style.display = 'none';
+              ssaDualState.p2Type = 'obtuse';
+              ssaDualState.p2X = geom.p2ObtuseX;
+              ssaDualState.step = 2;
+              ssaDualState.draggingPanel = null;
+              ssaDualState.activePointerId = null;
+            }
+          } else if (nearAcute) {
+            if (ssaDualState.p1Type === 'acute') {
+              dupHint.classList.remove('hidden');
+              document.getElementById('ssa-p2-dup-banner').style.display = 'block';
+            } else {
+              dupHint.classList.add('hidden');
+              document.getElementById('ssa-p2-dup-banner').style.display = 'none';
+              ssaDualState.p2Type = 'acute';
+              ssaDualState.p2X = geom.p2AcuteX;
+              ssaDualState.step = 2;
+              ssaDualState.draggingPanel = null;
+              ssaDualState.activePointerId = null;
+            }
+          } else {
+            dupHint.classList.add('hidden');
+            document.getElementById('ssa-p2-dup-banner').style.display = 'none';
+          }
+        }
+        renderSsaDual();
+      }
+    }
+
+    const ssaP1StickGroup = document.getElementById('ssa-p1-stick-group');
+    ssaP1StickGroup.addEventListener('pointerdown', (evt) => {
+      if (ssaDualState.step !== 0) return;
+      evt.preventDefault();
+      ssaDualState.draggingPanel = 1;
+      ssaDualState.activePointerId = evt.pointerId;
+      ssaP1StickGroup.setPointerCapture(evt.pointerId);
+      handleSsaDragMove(evt);
+    });
+    ssaP1StickGroup.addEventListener('pointermove', (evt) => {
+      if (ssaDualState.draggingPanel !== 1 || ssaDualState.activePointerId !== evt.pointerId) return;
+      evt.preventDefault();
+      handleSsaDragMove(evt);
+    });
+    ssaP1StickGroup.addEventListener('pointerup', (evt) => {
+      if (ssaDualState.activePointerId === evt.pointerId) {
+        ssaDualState.draggingPanel = null;
+        ssaDualState.activePointerId = null;
+      }
+    });
+    ssaP1StickGroup.addEventListener('pointercancel', (evt) => {
+      if (ssaDualState.activePointerId === evt.pointerId) {
+        ssaDualState.draggingPanel = null;
+        ssaDualState.activePointerId = null;
+      }
+    });
+
+    const ssaP2StickGroup = document.getElementById('ssa-p2-stick-group');
+    ssaP2StickGroup.addEventListener('pointerdown', (evt) => {
+      if (ssaDualState.step !== 1) return;
+      evt.preventDefault();
+      ssaDualState.draggingPanel = 2;
+      ssaDualState.activePointerId = evt.pointerId;
+      ssaP2StickGroup.setPointerCapture(evt.pointerId);
+      handleSsaDragMove(evt);
+    });
+    ssaP2StickGroup.addEventListener('pointermove', (evt) => {
+      if (ssaDualState.draggingPanel !== 2 || ssaDualState.activePointerId !== evt.pointerId) return;
+      evt.preventDefault();
+      handleSsaDragMove(evt);
+    });
+    ssaP2StickGroup.addEventListener('pointerup', (evt) => {
+      if (ssaDualState.activePointerId === evt.pointerId) {
+        ssaDualState.draggingPanel = null;
+        ssaDualState.activePointerId = null;
+      }
+    });
+    ssaP2StickGroup.addEventListener('pointercancel', (evt) => {
+      if (ssaDualState.activePointerId === evt.pointerId) {
+        ssaDualState.draggingPanel = null;
+        ssaDualState.activePointerId = null;
+      }
+    });
+
+    // ==================== 即時測試 ====================
+    const QUIZ_DATA = [
+      {
+        id: 'q1',
+        question: '兩條邊和它們的「夾角」都一樣，拼出來的三角形一定全等嗎？',
+        options: [
+          { key: 'A', text: '一定全等（形狀固定）', correct: true },
+          { key: 'B', text: '不一定，可以拼出兩個不同形狀', correct: false },
+          { key: 'C', text: '一定要是直角三角形才行', correct: false },
+          { key: 'D', text: '看不出來', correct: false }
+        ],
+        explanation: '兩邊和夾角都固定時，三角形只有一種形狀，所以一定全等。'
+      },
+      {
+        id: 'q2',
+        question: '為什麼「兩邊及非夾角」不能用來判斷全等？',
+        options: [
+          { key: 'A', text: '因為完全拼不出三角形', correct: false },
+          { key: 'B', text: '因為有時能拼出兩個不同形狀的三角形', correct: true },
+          { key: 'C', text: '因為底邊一定要打橫', correct: false },
+          { key: 'D', text: '因為三個角一定要一樣大', correct: false }
+        ],
+        explanation: '條件一樣卻能拼出兩個不同三角形（∠B 一鈍一銳），所以不能保證全等。'
+      },
+      {
+        id: 'q3',
+        question: '在任務二中，若有兩條邊和一隻「非夾角」相等，最多可以拼出幾個不同形狀的三角形？',
+        options: [
+          { key: 'A', text: '0 個', correct: false },
+          { key: 'B', text: '1 個', correct: false },
+          { key: 'C', text: '2 個', correct: true },
+          { key: 'D', text: '好多個（無限）', correct: false }
+        ],
+        explanation: '在合適的邊長條件下，活動邊可以碰到底邊兩個不同位置，最多拼出 2 個不同形狀的三角形。'
+      }
+    ];
+
+    const quizState = {
+      selected: {},
+      submitted: false
+    };
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-list');
+      container.innerHTML = '';
+
+      QUIZ_DATA.forEach((q, qIndex) => {
+        const card = document.createElement('div');
+        card.className = 'bg-[#0f172a]/75 rounded-xl p-5 border border-slate-700/60 space-y-3.5';
+
+        const title = document.createElement('h3');
+        title.className = 'text-sm sm:text-base font-semibold text-slate-100 leading-relaxed';
+        title.textContent = `${qIndex + 1}. ${q.question}`;
+        card.appendChild(title);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+
+        q.options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = quizState.selected[q.id] === opt.key;
+
+          let cls =
+            'p-3 rounded-xl border text-left text-xs sm:text-sm transition-all flex items-center gap-2.5 ';
+          if (!quizState.submitted) {
+            cls += isSelected
+              ? 'bg-indigo-600/35 border-indigo-400 text-white font-semibold'
+              : 'bg-[#1e293b]/80 border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600';
+          } else {
+            if (opt.correct) {
+              cls += 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold';
+            } else if (isSelected && !opt.correct) {
+              cls += 'bg-rose-500/20 border-rose-400 text-rose-200';
+            } else {
+              cls += 'bg-[#1e293b]/50 border-slate-800 text-slate-400';
+            }
+          }
+
+          btn.className = cls;
+          btn.onclick = () => {
+            if (quizState.submitted) return;
+            quizState.selected[q.id] = opt.key;
+            renderQuiz();
+            syncQuizSubmitButton();
+          };
+
+          const badge = document.createElement('span');
+          badge.className =
+            'w-6 h-6 rounded-full bg-[#0f172a] border border-slate-600 flex items-center justify-center text-xs font-bold shrink-0';
+          badge.textContent = opt.key;
+
+          const label = document.createElement('span');
+          label.textContent = opt.text;
+
+          btn.appendChild(badge);
+          btn.appendChild(label);
+          grid.appendChild(btn);
+        });
+
+        card.appendChild(grid);
+
+        if (quizState.submitted) {
+          const chosenKey = quizState.selected[q.id];
+          const chosenOpt = q.options.find((o) => o.key === chosenKey);
+          const isRight = Boolean(chosenOpt && chosenOpt.correct);
+
+          const expBox = document.createElement('div');
+          expBox.className = isRight
+            ? 'p-3 rounded-lg bg-emerald-950/45 border border-emerald-500/35 text-xs text-emerald-200 leading-relaxed'
+            : 'p-3 rounded-lg bg-rose-950/45 border border-rose-500/35 text-xs text-rose-200 leading-relaxed';
+          expBox.textContent = `${isRight ? '回答正確：' : '回答有誤：'}${q.explanation}`;
+          card.appendChild(expBox);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function syncQuizSubmitButton() {
+      const submitBtn = document.getElementById('quiz-submit-btn');
+      const allAnswered = QUIZ_DATA.every((q) => Boolean(quizState.selected[q.id]));
+      submitBtn.disabled = !allAnswered || quizState.submitted;
+    }
+
+    function submitQuiz() {
+      if (!QUIZ_DATA.every((q) => Boolean(quizState.selected[q.id]))) return;
+      quizState.submitted = true;
+      let score = 0;
+      QUIZ_DATA.forEach((q) => {
+        const chosen = q.options.find((o) => o.key === quizState.selected[q.id]);
+        if (chosen && chosen.correct) score += 1;
+      });
+      document.getElementById('quiz-score-banner').textContent =
+        `測驗得分：${score} / ${QUIZ_DATA.length}`;
+      document.getElementById('quiz-submit-btn').disabled = true;
+      document.getElementById('quiz-reset-btn').classList.remove('hidden');
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      quizState.selected = {};
+      quizState.submitted = false;
+      document.getElementById('quiz-score-banner').textContent = '';
+      document.getElementById('quiz-reset-btn').classList.add('hidden');
+      syncQuizSubmitButton();
+      renderQuiz();
+    }
+
+    // ==================== 初始化 ====================
+    window.onload = function () {
+      syncSasOverlayUi();
+      renderSas();
+      renderSsaDual();
+      renderQuiz();
+      syncQuizSubmitButton();
+    };
+  </script>
+</body>
+</html>
